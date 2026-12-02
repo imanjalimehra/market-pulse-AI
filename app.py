@@ -4,6 +4,8 @@ import logging
 import math
 import os
 from io import StringIO
+from pathlib import Path
+from tempfile import gettempdir
 from secrets import token_urlsafe
 
 import pandas as pd
@@ -34,9 +36,15 @@ def create_app(database=None):
     load_dotenv(ROOT / ".env")
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
-    app.config["TRUSTED_HOSTS"] = [host.strip() for host in os.getenv(
-        "MARKETPULSE_TRUSTED_HOSTS", "127.0.0.1,localhost,[::1]").split(",") if host.strip()]
-    store = Store(database or ROOT / "instance" / "marketpulse.sqlite3")
+    hosts = os.getenv("MARKETPULSE_TRUSTED_HOSTS", "127.0.0.1,localhost,[::1]").split(",")
+    database_dir = ROOT / "instance"
+    if os.getenv("VERCEL") == "1":
+        database_dir = Path(gettempdir()) / "marketpulse"
+        hosts.extend(os.environ.get(name, "") for name in (
+            "VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"
+        ))
+    app.config["TRUSTED_HOSTS"] = [host.strip() for host in hosts if host.strip()]
+    store = Store(database or database_dir / "marketpulse.sqlite3")
     workbench = Workbench(store)
     app.extensions["marketpulse"] = workbench
     csrf = token_urlsafe(32)
@@ -325,7 +333,9 @@ def insights(data, correlations):
     return result
 
 
+app = create_app()
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    app = create_app()
     app.run(host="127.0.0.1", port=int(os.getenv("PORT", "8000")))
