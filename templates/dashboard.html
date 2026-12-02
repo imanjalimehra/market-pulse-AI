@@ -1,0 +1,158 @@
+{% macro icon(name, size=18) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if name == 'pulse' %}<path d="M2 12h5l3-7 4 14 3-7h5"/>
+{% elif name == 'wave' %}<path d="M2 12h2m4-5v10m4-14v18m4-14v10m4-5h2"/>
+{% elif name == 'forecast' %}<path d="M3 19V5m0 14h18M6 15l5-5 4 3 6-7m-4 0h4v4"/>
+{% elif name == 'flask' %}<path d="M9 3h6m-5 0v6l-6 9a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-9V3M7 15h10"/>
+{% elif name == 'bars' %}<path d="M4 19h16M7 15v-5m5 5V5m5 10v-8"/>
+{% elif name == 'sheet' %}<path d="M5 3h14v18H5zM8 7h8m-8 4h8m-8 4h5"/>
+{% elif name == 'book' %}<path d="M12 5v16m0-16C9 3 6 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-3-1-6-1-9 1Z"/>
+{% elif name == 'menu' %}<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/>
+{% elif name == 'sun' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/>
+{% elif name == 'refresh' %}<path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/>
+{% elif name == 'download' %}<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>
+{% elif name == 'star' %}<path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9Z"/>
+{% elif name == 'chevron' %}<path d="m9 5 7 7-7 7"/>
+{% elif name == 'calendar' %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>
+{% elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{% endif %}
+</svg>
+{%- endmacro %}
+{% macro panel(title, subtitle, chart_id, class_name='') -%}
+<section class="panel {{ class_name }}"><header class="panel-head"><div><h2>{{ title }}</h2><p>{{ subtitle }}</p></div></header><div id="{{ chart_id }}" class="chart" aria-label="{{ title }}"></div></section>
+{%- endmacro %}
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="marketpulse-token" content="{{ csrf }}"><meta name="theme-color" content="#0b111e">
+  <title>{{ pages[page][0] }} · MarketPulse AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='js/preferences.js') }}"></script>
+  {% if page != 'methodology' %}<script defer src="{{ url_for('plotly') }}"></script><script defer src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endif %}
+  <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body data-page="{{ page }}">
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="/" aria-label="MarketPulse AI home"><span class="brand-mark">{{ icon('pulse', 22) }}</span><span class="brand-name">MarketPulse <b>AI</b></span></a>
+  <div class="nav-group"><div class="nav-caption">Workspace</div>
+  {% for key, (label, glyph) in pages.items() %}
+    {% if key == 'methodology' %}</div><div class="nav-group secondary"><div class="nav-caption">Resources</div>{% endif %}
+    <a class="nav-link {% if key == page %}active{% endif %}" href="{{ url_for('dashboard', page=key) }}" title="{{ label }}" {% if key == page %}aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
+  {% endfor %}
+  </div>
+  <div class="watch-group"><div class="nav-caption">{{ icon('star', 14) }} Watchlist</div><div id="watchlist"></div></div>
+  <div class="sidebar-footer"><span class="footer-mark">{{ icon('pulse', 16) }}</span><div><strong>Research workspace</strong><small>Educational use</small></div></div>
+</aside>
+<div class="workspace">
+  <header class="topbar">
+    <div class="crumb"><button id="nav-toggle" class="icon-btn" type="button" aria-label="Toggle sidebar" aria-controls="sidebar" title="Toggle sidebar">{{ icon('menu') }}</button><span class="crumb-root">Workspace</span><span class="crumb-divider">{{ icon('chevron', 12) }}</span><span>{{ pages[page][0] }}</span></div>
+    <div class="top-actions"><span id="top-mode" class="status-pill"><i></i> Demo data</span><button id="theme" class="icon-btn" type="button" aria-label="Switch theme" title="Switch theme">{{ icon('sun') }}</button></div>
+  </header>
+  <main id="main" class="main">
+  {% if page == 'methodology' %}
+    <section class="page-heading"><div><h1>Methodology</h1><p>How MarketPulse AI ingests data, measures sentiment and tests forecasts.</p></div></section>
+    <div class="method-grid">
+      <section class="panel prose"><h2>Research question</h2><p>Does financial sentiment improve short-term closing-price forecasts? The same dates and horizons are used to compare a last-close baseline, ARIMA and SARIMAX.</p><h2>Data sources</h2><p>Historical daily prices come from Yahoo Finance through yfinance. Publisher RSS, X recent search, and user-supplied CSV files can supply financial text. Demo prices and headlines are synthetic and include a deliberately planted relationship.</p></section>
+      <section class="panel prose"><h2>From text to features</h2><p>FinBERT produces three sentiment probabilities. The continuous score equals positive probability minus negative probability. The offline demo uses a labeled lexicon. TF-IDF and NMF find recurring language patterns in the selected window.</p><h2>Session alignment</h2><p>News attaches to the next observed close at or after publication time in Asia/Kolkata. Missing sentiment stays missing in analytics. Forecasts use the last available EWMA and a separate coverage indicator.</p></section>
+      <section class="panel prose"><h2>Forecast evaluation</h2><p>Candidate orders use AIC and the initial chronological training slice. Subsequent closes update model state during backtesting. Each forecast freezes known sentiment features at its origin. Hypothetical scenarios set those features explicitly.</p><h2>Metrics</h2><p>MAE and RMSE measure errors in rupees. MAPE expresses average relative error. Directional accuracy measures the share of predictions matching the move from their forecast origin.</p></section>
+      <section class="panel prose"><h2>System architecture</h2><p>Python pipelines process data using pandas, scikit-learn, Transformers and statsmodels. SQLite and SQLAlchemy store data and cache results. Flask serves JSON and Jinja pages. Plotly renders charts locally.</p><h2>Limitations</h2><p>News coverage, data revisions, corporate actions, calendar exceptions and model assumptions affect results. The BSE session calendar is a proxy unless an NSE calendar is configured. All forecasts and scenarios are educational.</p></section>
+    </div>
+  {% else %}
+    <section class="page-heading">
+      <div><h1>{{ pages[page][0] }}</h1><p>{{ {'overview':'Track price action, market sentiment and the headlines behind both.', 'sentiment':'Measure financial tone, coverage and emerging themes.', 'forecast':'Compare price forecasts and test alternative sentiment assumptions.', 'performance':'Test whether sentiment improves out-of-sample price forecasts.', 'drivers':'Explore relationships between sentiment, news volume and price movement.', 'news':'Search financial headlines, social posts and their sentiment scores.'}[page] }}</p></div>
+      <div class="heading-actions">
+        {% if page in ['overview','drivers','sentiment','news'] %}<a id="export-main" class="button" href="/api/export/{{ 'news' if page in ['news','sentiment'] else 'market' }}">{{ icon('download', 16) }} Export CSV</a>{% endif %}
+        {% if page in ['forecast','performance'] %}<button id="train" class="button primary" type="button">{{ icon('flask', 16) }} Run models</button>{% endif %}
+        {% if page == 'overview' %}<button id="refresh" class="button primary historical" type="button">{{ icon('refresh', 16) }} Refresh data</button>{% endif %}
+      </div>
+    </section>
+    <section class="controls" aria-label="Market filters">
+      <div class="company-filter"><div class="company-symbol" id="company-symbol">RI</div><label class="company-input"><span class="sr-only">Company</span><select id="company">{% for key, (label, tickers, aliases) in company_list.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select><small id="ticker">NSE: RELIANCE</small></label><button id="watch-toggle" class="icon-btn star" type="button" title="Add to watchlist" aria-label="Add to watchlist">{{ icon('star', 17) }}</button></div>
+      <div class="filter-right">
+        <div id="periods" class="segments" aria-label="Historical period">{% for key, label in [('1m','1M'),('3m','3M'),('6m','6M'),('1y','1Y'),('2y','2Y'),('5y','5Y')] %}<button type="button" data-period="{{ key }}">{{ label }}</button>{% endfor %}</div>
+        <label class="mode-filter"><span class="sr-only">Data mode</span><select id="mode"><option value="demo">Demo mode</option><option value="real">Historical mode</option></select></label>
+      </div>
+    </section>
+    <div class="provenance"><span id="source-line">{{ icon('clock', 14) }} <span id="source-value">Synthetic prices and headlines</span></span><span id="coverage"></span></div>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div id="loading" class="loading-layout" role="status"><span class="sr-only">Loading market data</span><div></div><div></div></div>
+    {% if page == 'overview' %}
+    <div id="page-body" hidden>
+      <div id="kpis" class="kpi-grid"></div>
+      <div class="dashboard-grid">
+        <section class="panel price-panel"><header class="panel-head"><div><h2>Price action</h2><p>Daily candles and trading volume</p></div><div id="chart-mode" class="segments compact"><button type="button" data-chart="candle" aria-pressed="true">Candles</button><button type="button" data-chart="line" aria-pressed="false">Line</button></div></header><div id="price" class="chart main-chart" aria-label="Daily price and volume chart"></div></section>
+        <section class="panel sentiment-panel"><header class="panel-head"><div><h2>Sentiment snapshot</h2><p>Share of scored documents</p></div><a class="text-link nav-link-context" href="/sentiment" aria-label="View sentiment analysis">{{ icon('chevron', 17) }}</a></header><div id="donut" class="chart donut" aria-label="Sentiment distribution"></div><div id="distribution" class="distribution"></div></section>
+      </div>
+      <div class="dashboard-grid lower-grid">
+        <section class="panel"><header class="panel-head"><div><h2>Latest headlines</h2><p>Most recent scored documents in this window</p></div><a class="text-link nav-link-context" href="/news">View all {{ icon('chevron', 13) }}</a></header><div id="recent" class="headline-list"></div></section>
+        <section class="panel"><header class="panel-head"><div><h2>Market observations</h2><p>Calculated from the selected window</p></div></header><ul id="insights" class="insight-list"></ul></section>
+      </div>
+    </div>
+    {% elif page == 'sentiment' %}
+    <div id="page-body" hidden>
+      <div id="kpis" class="kpi-grid"></div>
+      <div class="dashboard-grid">
+        {{ panel('Sentiment trend','Daily scores, 7-session EWMA and document counts','sentiment-trend') }}
+        {{ panel('Weekly coverage','Label counts by week ending Friday','weekly-heat') }}
+      </div>
+      <div class="equal-grid">
+        {{ panel('Topic sentiment','Document counts by topic and sentiment','topic-chart') }}
+        <section class="panel"><header class="panel-head"><div><h2>Sentiment playground</h2><p id="play-model">Demo lexicon</p></div></header><form id="play-form" class="panel-content"><label for="sample">Financial headline or short paragraph</label><textarea id="sample" required maxlength="2000" rows="3" placeholder="The company reported strong revenue growth this quarter."></textarea><button class="button primary" type="submit">Analyze text</button><div id="play-result" class="play-result" role="status"></div></form></section>
+      </div>
+      <section class="panel"><header class="panel-head"><div><h2>Keywords and sources</h2><p>Terms ranked by TF-IDF weight and sources by document count</p></div></header><div id="keywords" class="panel-content chips"></div><div id="source-counts" class="panel-content chips"></div></section>
+      <section class="panel"><header class="panel-head"><div><h2>Scored headlines</h2><p>Explore the documents behind the aggregate score</p></div><a class="text-link nav-link-context" href="/news">News Explorer {{ icon('chevron', 13) }}</a></header><div id="tone-headlines" class="equal-grid"><div><h3>Positive</h3><div id="positive-headlines" class="headline-list"></div></div><div><h3>Negative</h3><div id="negative-headlines" class="headline-list"></div></div></div></section>
+    </div>
+    {% elif page in ['forecast', 'performance'] %}
+    <div id="page-body" hidden>
+      <section class="panel model-controls"><label>Forecast horizon <select id="horizon"><option value="1">1 session</option><option value="5" selected>5 sessions</option><option value="10">10 sessions</option></select></label>{% if page == 'forecast' %}<label>SARIMAX scenario <select id="scenario"><option value="SARIMAX">Latest known sentiment</option><option value="bearish">Bearish (−0.60)</option><option value="neutral">Neutral (0.00)</option><option value="bullish">Bullish (+0.60)</option></select></label>{% endif %}<span id="job-status" role="status"></span></section>
+      <div id="model-empty" class="panel empty large">Run the models to see forecasts and backtests for this window.</div>
+      <div id="model-results" hidden>
+        <div id="research-result" class="notice"></div>
+        {% if page == 'forecast' %}{{ panel('Future forecast','Closing-price paths and conditional 95% prediction intervals','future-chart') }}{% endif %}
+        {{ panel('Rolling-origin backtest','Actual and forecast prices for matched target dates','backtest-chart') }}
+        {% if page == 'performance' %}
+        <div id="ablation" class="notice"></div>
+        <section class="panel"><header class="panel-head"><div><h2>Model comparison</h2><p>Matched forecast origins across all three horizons</p></div><a id="export-metrics" class="button" href="/api/export/metrics">{{ icon('download', 14) }} Metrics CSV</a></header><div id="metrics" class="table-scroll"></div></section>
+        <div class="equal-grid">{{ panel('Forecast error','Actual minus forecast in rupees','errors-chart') }}{{ panel('Residual distribution','One-session out-of-sample errors','residual-chart') }}</div>
+        <div class="equal-grid">{{ panel('Stationarity diagnostics','Training-slice ACF and PACF after selected differencing','acf-chart') }}<section class="panel"><header class="panel-head"><div><h2>Model configuration</h2><p>Training slice and residual checks</p></div></header><div id="model-details" class="panel-content"></div></section></div>
+        {% endif %}
+        <section class="panel"><header class="panel-head"><div><h2>Forecast assumptions</h2><p>Model inputs and exports</p></div></header><div class="panel-content prose"><p>Forecasts start at the last observed close. The default SARIMAX path carries the known EWMA and coverage flag forward. Alternate scenarios are hypothetical. Intervals are conditional on the model and chosen inputs.</p><div class="heading-actions"><a id="export-backtest" href="/api/export/backtest" class="button">Backtest CSV</a><a id="export-forecast" href="/api/export/forecast" class="button">Forecast CSV</a></div></div></section>
+      </div>
+    </div>
+    {% elif page == 'drivers' %}
+    <div id="page-body" hidden>
+      <section class="panel model-controls"><label>Compare with <select id="peer"><option value="">Select a peer</option>{% for key, (label, tickers, aliases) in company_list.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label><span>Returns are rebased at the first shared session.</span></section>
+      <div id="peer-section" class="equal-grid" hidden>{{ panel('Return comparison','Cumulative price return on shared sessions','peer-chart') }}{{ panel('Sentiment comparison','EWMA on shared sessions','peer-sentiment') }}</div>
+      <div class="equal-grid">{{ panel('Sentiment vs. next return','Only sessions with paired observations','scatter-chart') }}{{ panel('Lagged correlations','Pearson and Spearman by forward session','lag-chart') }}</div>
+      <div class="equal-grid">{{ panel('Correlation matrix','Pearson correlation using available pairs','matrix-chart') }}{{ panel('Volume and volatility','Document counts and annualized 20-session volatility','vol-chart') }}</div>
+      <div class="equal-grid">{{ panel('Trend and price range','Close, 20-session SMA and EMA, and Bollinger Bands','technical-chart') }}{{ panel('Momentum','RSI and MACD with signal line','momentum-chart') }}</div>
+      <div class="equal-grid">{{ panel('Topic sentiment','Document counts by topic and sentiment','topic-chart') }}{{ panel('News volume vs. absolute return','Explore coverage versus movement magnitude','news-return') }}</div>
+      <section class="panel"><header class="panel-head"><div><h2>Market observations</h2><p>These descriptive relationships do not establish causation.</p></div></header><ul id="insights" class="insight-list"></ul></section>
+    </div>
+    {% elif page == 'news' %}
+    <div id="page-body" hidden>
+      <section class="panel historical"><header class="panel-head"><div><h2>Historical text ingestion</h2><p id="pending">Import a CSV or configure publisher feeds and X in .env.</p></div><a id="export-template" class="text-link" href="/api/export/template">CSV template</a></header><form id="import-form" class="model-controls"><label class="sr-only" for="csv-file">Historical news CSV</label><input id="csv-file" type="file" accept=".csv,text/csv" required><button class="button" type="submit">Import CSV</button><button id="score" class="button primary" type="button">Score with FinBERT</button><button id="refresh" class="button" type="button">{{ icon('refresh', 16) }} Refresh providers</button></form></section>
+      <section class="panel">
+        <header class="panel-head"><div><h2>Financial news and posts</h2><p id="news-total"></p></div></header>
+        <form id="news-form" class="news-controls">
+          <label>Search <input type="search" id="q" placeholder="Search headlines or text"></label>
+          <label>Sentiment <select id="label"><option value="">All sentiments</option><option>positive</option><option>negative</option><option>neutral</option></select></label>
+          <label>Source <select id="source"><option value="">All sources</option></select></label>
+          <label>Topic <select id="topic"><option value="">All topics</option></select></label>
+          <label>Type <select id="kind"><option value="">All types</option><option value="news">News</option><option value="x">Social</option></select></label>
+          <label>From <input id="from" type="date"></label><label>To <input id="to" type="date"></label>
+          <label>Sort <select id="sort"><option value="">Newest</option><option value="oldest">Oldest</option><option value="score">Highest score</option></select></label>
+          <button class="button primary" type="submit">Apply filters</button><button class="button" type="reset">Reset</button>
+        </form>
+        <div id="news-table" class="table-scroll"></div>
+        <div class="pagination"><button id="prev" class="button" type="button">Previous</button><span id="page-index"></span><button id="next" class="button" type="button">Next</button></div>
+      </section>
+    </div>
+    {% endif %}
+  {% endif %}
+  <footer class="main-footer"><span>MarketPulse AI</span><span>Educational analytics. No investment advice.</span></footer>
+  </main>
+</div>
+</body></html>
